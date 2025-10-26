@@ -1,6 +1,3 @@
-require_relative "../shipment"
-
-
 class SMSNotifier
   def initialize(phone_number)
     @phone_number = phone_number
@@ -17,7 +14,3 @@ class SMSNotifier
   end
 end
 
-sms = SMSNotifier.new("+19015551234")
-shipment = Shipment.new(package, sms)
-shipment.add_tracking_event("picked_up", "Memphis, TN")
-shipment.mark_delivered("Atlanta, GA")

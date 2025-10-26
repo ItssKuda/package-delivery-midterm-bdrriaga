@@ -1,8 +1,4 @@
-# bin/demo.rb
-# Run with: ruby bin/demo.rb  (from project root)
-
-# --- Load classes ---
-require_relative "../lib/packages/package"              # abstract base
+require_relative "../lib/packages/package"
 require_relative "../lib/packages/standard_package"
 require_relative "../lib/packages/express_package"
 require_relative "../lib/packages/overnight_package"
@@ -10,42 +6,55 @@ require_relative "../lib/packages/overnight_package"
 require_relative "../lib/tracking_event"
 require_relative "../lib/shipment"
 
-# --- Build a few packages ---
-standard = StandardPackage.new(
-  2.5,                     # weight_kg
-  "Memphis, TN",           # origin_city
-  "Atlanta, GA",           # destination_city
-  "Alice",                 # sender_name
-  "Bob"                    # recipient_name
-)
+require_relative "../lib/notifiers/console_notifier"
+require_relative "../lib/notifiers/sms_notifier"
+require_relative "../lib/notifiers/email_notifier"
 
-express = ExpressPackage.new(1.2, "Chicago, IL", "Austin, TX", "Carol", "Dave")
-overnight = OvernightPackage.new(5.0, "Boston, MA", "Miami, FL", "Eve", "Frank")
+# --- Create sample packages ---
+standard_pkg  = StandardPackage.new(2.5, "Memphis, TN",  "Atlanta, GA",   "Alice", "Bob")
+express_pkg   = ExpressPackage.new(1.2,  "Chicago, IL",  "St. Louis, MO", "Eve",   "Frank")
+overnight_pkg = OvernightPackage.new(3.0,"New York, NY", "Boston, MA",    "Grace", "Henry")
 
-# --- Make shipments (no notifier needed for this demo) ---
-shipment1 = Shipment.new(standard)
-shipment2 = Shipment.new(express)
-shipment3 = Shipment.new(overnight)
+# --- Create notifiers ---
+console_notifier = ConsoleNotifier.new
+sms_notifier     = SMSNotifier.new("+19015551234")
+email_notifier   = EmailNotifier.new("bob@example.com")
 
-# --- Add some tracking events ---
-shipment1.add_tracking_event("picked_up", "Memphis, TN", "Left origin facility")
+# --- Build shipments with different notifiers ---
+shipment1 = Shipment.new(standard_pkg,  console_notifier)
+shipment2 = Shipment.new(express_pkg,   sms_notifier)
+shipment3 = Shipment.new(overnight_pkg, email_notifier)
+
+# --- Add events (uncomment the sleeps if you want distinct timestamps) ---
+shipment1.add_tracking_event("picked_up",  "Memphis, TN", "Left origin facility")
+# sleep 1
 shipment1.add_tracking_event("in_transit", "Tupelo, MS")
+# sleep 1
 shipment1.mark_delivered("Atlanta, GA", "Left at front desk")
 
-shipment2.add_tracking_event("picked_up", "Chicago, IL")
+shipment2.add_tracking_event("picked_up",  "Chicago, IL")
+# sleep 1
 shipment2.add_tracking_event("in_transit", "St. Louis, MO")
 
-# --- Print a quick summary ---
-def print_summary(shipment, label)
-  puts "=== #{label} ==="
-  puts "Tracking #: #{shipment.tracking_number}" if shipment.respond_to?(:tracking_number)
+# Shipment 3 has no events yet (to show empty history)
+
+def display_shipment_details(shipment, label)
+  puts "\n=== #{label} ==="
+  puts "Tracking #: #{shipment.tracking_number}"
   puts "Current status: #{shipment.current_status}"
-  puts "Estimated cost: #{shipment.estimated_shipping_cost}"
+  puts "Estimated cost: #{format('%.2f', shipment.estimated_shipping_cost)}"
   puts "History:"
-  shipment.history.each { |line| puts "  - #{line}" }
-  puts
+  if shipment.history.empty?
+    puts "  (no events yet)"
+  else
+    shipment.history.each { |line| puts "  - #{line}" }
+  end
 end
 
-print_summary(shipment1, "Shipment 1 (Standard)")
-print_summary(shipment2, "Shipment 2 (Express)")
-print_summary(shipment3, "Shipment 3 (Overnight, no events yet)")
+# --- Print summaries ---
+display_shipment_details(shipment1, "Shipment 1 (Standard)")
+display_shipment_details(shipment2, "Shipment 2 (Express)")
+display_shipment_details(shipment3, "Shipment 3 (Overnight, no events yet)")
+
+puts "\n✅ Demo complete."
+

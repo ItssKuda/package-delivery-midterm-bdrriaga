@@ -1,3 +1,5 @@
+require_relative "package"
+
 class Package
   attr_reader :weight, :origin_city, :destination_city, :sender_name, :recipient_name
 
